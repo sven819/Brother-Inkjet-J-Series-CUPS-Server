@@ -1,0 +1,45 @@
+#!/bin/bash
+# Installs the Brother LPR + CUPS wrapper driver for one printer model.
+# Usage: install-driver <model>   (e.g. DCP-J515W or dcpj515w)
+set -euo pipefail
+
+models=/usr/share/brother-cups/models.txt
+id=$(printf '%s' "${1:?usage: install-driver <model>}" | tr 'A-Z' 'a-z' | tr -d ' -')
+
+line=$(awk -v id="$id" '$1 == id' "$models")
+if [ -z "$line" ]; then
+    echo "ERROR: Unsupported printer model '$1'. Supported models:" >&2
+    awk '{print "  " $2}' "$models" >&2
+    exit 1
+fi
+read -r _ _ wrapper_file lpr_file wrapper_sha lpr_sha <<<"$line"
+
+dir=/opt/brother/Printers/$id
+if [ -e "$dir/.driver-installed" ]; then
+    exit 0
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+base=https://www.brother.com/pub/bsc/linux/dlf
+
+echo "Downloading Brother driver for $id ..."
+curl -fsSL "$base/$lpr_file" -o "$tmp/lpr.deb"
+curl -fsSL "$base/$wrapper_file" -o "$tmp/wrapper.deb"
+echo "$lpr_sha  $tmp/lpr.deb" | sha256sum -c -
+echo "$wrapper_sha  $tmp/wrapper.deb" | sha256sum -c -
+dpkg-deb -x "$tmp/lpr.deb" /
+dpkg-deb -x "$tmp/wrapper.deb" /
+
+# Brother's setup script creates the CUPS filter and PPD. Its CUPS service
+# handling and queue creation are replaced by no-op stubs; the queue is
+# created by the entrypoint.
+mkdir "$tmp/stubs"
+for cmd in lpadmin lpinfo; do
+    printf '#!/bin/sh\nexit 0\n' > "$tmp/stubs/$cmd"
+    chmod +x "$tmp/stubs/$cmd"
+done
+PATH="$tmp/stubs:$PATH" sh "$dir/cupswrapper/cupswrapper$id" >/dev/null
+
+chown -R lp:lp "$dir/inf"
+touch "$dir/.driver-installed"

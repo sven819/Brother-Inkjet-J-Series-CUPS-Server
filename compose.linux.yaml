@@ -1,0 +1,6 @@
+# Nur für Linux-Hosts: Host-Netzwerk, damit Bonjour/AirPrint im LAN funktioniert.
+# Start: docker compose -f compose.yaml -f compose.linux.yaml up -d --build
+services:
+  cups:
+    network_mode: host
+    ports: !reset []

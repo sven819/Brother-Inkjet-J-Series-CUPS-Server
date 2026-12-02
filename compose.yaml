@@ -1,0 +1,23 @@
+services:
+  cups:
+    image: ghcr.io/sven819/Brother-Inkjet-J-Series-CUPS-Server:latest
+    build: .
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      PRINTER_IP: ${PRINTER_IP:?Set PRINTER_IP in .env}
+      PRINTER_MODEL: ${PRINTER_MODEL:?Set PRINTER_MODEL in .env}
+      PRINTER_NAME: ${PRINTER_NAME:-}
+      PRINTER_PORT: ${PRINTER_PORT:-9100}
+      PAPER_SIZE: ${PAPER_SIZE:-A4}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "8631:631"
+    volumes:
+      - cups-config:/etc/cups
+      - cups-spool:/var/spool/cups
+
+volumes:
+  cups-config:
+  cups-spool:
