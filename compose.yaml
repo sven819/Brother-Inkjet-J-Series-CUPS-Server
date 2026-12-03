@@ -1,6 +1,6 @@
 services:
   cups:
-    image: ghcr.io/sven819/Brother-Inkjet-J-Series-CUPS-Server:latest
+    image: ghcr.io/sven819/brother-inkjet-j-series-cups-server:latest
     build: .
     platform: linux/amd64
     restart: unless-stopped

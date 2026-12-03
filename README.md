@@ -18,14 +18,11 @@ docker compose up -d
 Open the CUPS web interface at <http://localhost:8631> and print a test page:
 
 ```sh
-docker compose exec cups lp -d Brother-DCP-J515W /usr/share/cups/data/testprint
+docker compose exec cups lp -d Brother-<MODEL> /usr/share/cups/data/testprint
 ```
 
 Add the printer on a client via IPP:
 `ipp://<docker-host>:8631/printers/<PRINTER_NAME>`
-
-Prebuilt images are published to `ghcr.io/sven819/brother-dcp-w515j-cups` by
-GitHub Actions.
 
 ## Configuration
 
